@@ -1,41 +1,41 @@
-"""Расчёт стоимости доставки заказа."""
+def delivery_cost(parcels, zone, weekend=False):
+    """Вернуть стоимость доставки в рублях. Исходный словарь не меняется.
 
-BASE_COST = {"city": 300, "region": 600}
-HEAVY_WEIGHT = 10
-HEAVY_SURCHARGE = 200
-FREE_FROM = 5000
-VIP_FROM = 3000
+    parcels — словарь {название посылки: вес в целых кг}.
+    zone — "город" или "пригород", weekend — True в выходной.
+    Пустой заказ стоит 0 руб. Базовая цена доставки — 200 руб.
+    За общий вес от 5 до 9 кг доплата 100 руб., от 10 кг — 250 руб.
+    Пригород добавляет 80 руб., а в выходной ещё 50 руб.
 
+    TypeError — parcels не словарь, вес не целый или weekend не bool.
+    ValueError — неизвестная зона или вес меньше 1 кг.
+    """
+    if not isinstance(parcels, dict):
+        raise TypeError("Нужен словарь посылок")
+    if zone not in ("город", "пригород"):
+        raise ValueError("Неизвестная зона")
+    if type(weekend) is not bool:
+        raise TypeError("Выходной задаётся как True или False")
 
-def calculate_delivery(items, zone, client_status):
-    """Возвращает стоимость доставки в рублях."""
-    if not isinstance(items, list):
-        raise TypeError("items должен быть списком")
-    if zone not in BASE_COST:
-        raise ValueError(f"Неизвестная зона доставки: {zone}")
-    if client_status not in ("regular", "vip"):
-        raise ValueError(f"Неизвестный статус клиента: {client_status}")
-
-    total_price = 0
     total_weight = 0
-    for item in items:
-        if not isinstance(item, dict):
-            raise TypeError("Каждый товар должен быть словарём")
-        if "price" not in item or "weight" not in item:
-            raise KeyError("У товара должны быть ключи price и weight")
-
-        price, weight = item["price"], item["weight"]
-        if price < 0 or weight < 0:
-            raise ValueError("Цена и вес не могут быть отрицательными")
-        total_price += price
+    for weight in parcels.values():
+        if type(weight) is not int:
+            raise TypeError("Вес должен быть целым числом")
+        if weight < 1:
+            raise ValueError("Вес должен быть от 1 кг")
         total_weight += weight
 
-    if zone == "city" and total_price >= FREE_FROM:
+    if not parcels:
         return 0
 
-    cost = BASE_COST[zone]
-    if total_weight >= HEAVY_WEIGHT:
-        cost += HEAVY_SURCHARGE
-    if client_status == "vip" and total_price >= VIP_FROM:
-        return cost // 2
-    return cost
+    price = 200
+    if total_weight >= 10:
+        price += 250
+    elif total_weight >= 5:
+        price += 100
+
+    if zone == "пригород":
+        price += 80
+    if zone == "пригород" and weekend:
+        price += 50
+    return price
